@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  servicio-productos:
+    build: ./servicio-productos
+    container_name: servicio-productos
+    environment:
+      - PORT=3002
+      - SERVICE_NAME=servicio-productos
+    ports:
+      - "3002:3002"
+    networks:
+      - red-microservicios
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  servicio-usuarios:
+    build: ./servicio-usuarios
+    container_name: servicio-usuarios
+    environment:
+      - PORT=3001
+      - SERVICE_NAME=servicio-usuarios
+      - PRODUCTOS_URL=http://servicio-productos:3002
+    ports:
+      - "3001:3001"
+    networks:
+      - red-microservicios
+    restart: unless-stopped
+    depends_on:
+      servicio-productos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  red-microservicios:
+    driver: bridge
